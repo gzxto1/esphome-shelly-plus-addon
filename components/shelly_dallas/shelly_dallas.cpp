@@ -95,13 +95,17 @@ bool HOT IRAM_ATTR ShellyDallasComponent::reset_() {
   // Send 480µs LOW reset pulse
   pin_tx_->digital_write(false);
   delayMicroseconds(480);
-  pin_tx_->digital_write(true);
+  bool presence;
+  {
+    InterruptLock lock;  // release + presence sample must not be interrupted
+    pin_tx_->digital_write(true);
 
-  // Wait 70µs for device response
-  delayMicroseconds(70);
+    // Wait 70µs for device response
+    delayMicroseconds(70);
 
-  // Sample: LOW = device present
-  bool presence = !pin_rx_->digital_read();
+    // Sample: LOW = device present
+    presence = !pin_rx_->digital_read();
+  }
 
   // Complete reset timing (410µs)
   delayMicroseconds(410);
@@ -110,6 +114,7 @@ bool HOT IRAM_ATTR ShellyDallasComponent::reset_() {
 }
 
 void HOT IRAM_ATTR ShellyDallasComponent::write_bit_(bool bit) {
+  InterruptLock lock;  // keep the time slot exact
   // Pull low
   pin_tx_->digital_write(false);
 
@@ -127,6 +132,7 @@ void HOT IRAM_ATTR ShellyDallasComponent::write_bit_(bool bit) {
 }
 
 bool HOT IRAM_ATTR ShellyDallasComponent::read_bit_() {
+  InterruptLock lock;  // keep the sample point exact
   // Initiate read by pulling low
   pin_tx_->digital_write(false);
 
